@@ -80,6 +80,12 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 
 .volume-slider { width: 80px; height: 4px; -webkit-appearance: none; background: var(--glass-border); border-radius: 2px; outline: none; }
 .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; cursor: pointer; }
 
+#serverBar { padding: 10px 16px; display: none; gap: 8px; background: var(--bg-mid); border-top: 1px solid var(--glass-border); overflow-x: auto; }
+#serverBar::-webkit-scrollbar { height: 5px; } #serverBar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+.server-btn { padding: 8px 16px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; font-size: 12px; font-family: var(--font-body); }
+.server-btn:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
+.server-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-bright); }
+
 #scoreboardSection, #standingsSection { padding: 0 16px 16px; display: grid; gap: 12px; }
 .espn-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 14px; backdrop-filter: blur(var(--glass-blur)); }
 .espn-title { font-family: var(--font-heading); font-size: 14px; font-weight: 600; color: var(--accent-bright); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
@@ -166,6 +172,8 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 
       <button class="ctrl-btn" id="fsBtn" title="Fullscreen"><i class="fas fa-expand"></i></button>
     </div>
   </div>
+
+  <div id="serverBar"></div>
   
   <div id="scoreboardSection"></div>
   <div id="standingsSection"></div>
@@ -174,7 +182,9 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 
 <div id="mobileBar"></div>
 
 <script>
-const WORKER = 'https://m3u.shabeershz21.workers.dev';
+// REPLACE THIS WITH YOUR ACTUAL WORKER URL
+const WORKER_URL = 'https://m3u.shabeershz21.workers.dev'; 
+
 const COUNTRY_3TO2 = { ARG:'AR',AUS:'AU',BEL:'BE',BRA:'BR',CAN:'CA',CHI:'CL',COL:'CO',CRC:'CR',CRO:'HR',DEN:'DK',ECU:'EC',ENG:'GB',ESP:'ES',FRA:'FR',GER:'DE',GHA:'GH',IRN:'IR',ITA:'IT',JPN:'JP',KOR:'KR',MEX:'MX',MAR:'MA',NED:'NL',NGA:'NG',PAN:'PA',PER:'PE',POL:'PL',POR:'PT',QAT:'QA',SAU:'SA',SEN:'SN',SRB:'RS',SUI:'CH',TUN:'TN',URU:'UY',USA:'US',WAL:'GB',NOR:'NO',SWE:'SE',CIV:'CI',TUR:'TR',CHN:'CN',KSA:'SA',UAE:'AE',UKR:'UA',RUS:'RU',SVK:'SK',SVN:'SI',ALG:'DZ',EGY:'EG',MLI:'ML',GAB:'GA',COD:'CD',CGO:'CG',RSA:'ZA',TOG:'TG',EQG:'GQ',ANG:'AO',CPV:'CV',ZIM:'ZW',ZAM:'ZM',TAN:'TZ',KEN:'KE',UGA:'UG',GAM:'GM',GUI:'GN',MAD:'MG',COM:'KM',SEY:'SC',MRI:'MU',NAM:'NA',LSO:'LS',BOT:'BW',SWZ:'SZ',MOZ:'MZ',MWI:'MW',LBA:'LY',SUD:'SD',SSD:'SS',ETH:'ET',ERI:'ER',DJI:'DJ',SOM:'SO',BRN:'BN',TLS:'TL',MYA:'MM',THA:'TH',LAO:'LA',VIE:'VN',KHM:'KH',MAS:'MY',SIN:'SG',INA:'ID',PHI:'PH',PRK:'KP',TPE:'TW',HKG:'HK',MAC:'MO',AFG:'AF',PAK:'PK',IND:'IN',BAN:'BD',SRI:'LK',MDV:'MV',NEP:'NP',BHU:'BT',TJK:'TJ',UZB:'UZ',TKM:'TM',KGZ:'KG',KAZ:'KZ',MGL:'MN',SYR:'SY',LBN:'LB',ISR:'IL',PSE:'PS',JOR:'JO',IRQ:'IQ',KUW:'KW',BAH:'BH',OMA:'OM',YEM:'YE',SCO:'GB',NIR:'GB',FRO:'FO',ISL:'IS',LUX:'LU',AND:'AD',SMR:'SM',MLT:'MT',LIE:'LI',MON:'MC',VAT:'VA',GIB:'GI',BLR:'BY',MDA:'MD',GEO:'GE',ARM:'AM',AZE:'AZ',KOS:'XK',BIH:'BA',MNE:'ME',MKD:'MK',ALB:'AL',HUN:'HU',CZE:'CZ',LTU:'LT',LVA:'LV',EST:'EE',FIN:'FI',IRL:'IE',AUT:'AT' };
 
 function codeToFlag(nameOrCode, size = 'normal') {
@@ -211,6 +221,7 @@ const muteBtn = document.getElementById('muteBtn');
 const volSlider = document.getElementById('volSlider');
 const playBtn = document.getElementById('playBtn');
 const fsBtn = document.getElementById('fsBtn');
+const serverBar = document.getElementById('serverBar');
 const scoreboardSection = document.getElementById('scoreboardSection');
 const standingsSection = document.getElementById('standingsSection');
 const mobileBar = document.getElementById('mobileBar');
@@ -258,7 +269,7 @@ function checkMobile() {
 
 async function fetchWCMatches() {
   try {
-    const res = await fetch(WORKER + '/schedule');
+    const res = await fetch(WORKER_URL + '/schedule');
     if (!res.ok) return;
     const data = await res.json();
     const espnMatches = [];
@@ -395,6 +406,7 @@ function showUpcomingMatch(m) {
   iframe.style.display = 'none';
   video.style.display = 'none';
   countdownOverlay.style.display = 'flex';
+  serverBar.style.display = 'none';
   
   npFlag.innerHTML = codeToFlag(m.team1Code || m.team1) + ' ' + codeToFlag(m.team2Code || m.team2);
   npName.textContent = m.team1 + ' vs ' + m.team2;
@@ -407,6 +419,7 @@ function showFinishedMatch(m) {
   iframe.style.display = 'none';
   video.style.display = 'none';
   countdownOverlay.style.display = 'none';
+  serverBar.style.display = 'none';
   
   npFlag.innerHTML = codeToFlag(m.team1Code || m.team1) + ' ' + codeToFlag(m.team2Code || m.team2);
   npName.textContent = m.team1 + ' vs ' + m.team2;
@@ -475,14 +488,25 @@ async function fetchWCStream(m) {
   
   showOverlay('SEARCHING FOR STREAM...');
   hideError();
+  serverBar.style.display = 'none';
   
   try {
-    // Ask worker to find the blog post URL for this specific match
-    const findRes = await fetch(`${WORKER}/find-stream?team1=${encodeURIComponent(m.team1)}&team2=${encodeURIComponent(m.team2)}`);
+    // 1. Ask worker to find the blog URL for this specific match
+    const findRes = await fetch(`${WORKER_URL}/find-stream?team1=${encodeURIComponent(m.team1)}&team2=${encodeURIComponent(m.team2)}`);
     const findData = await findRes.json();
     
     if (findData.found && findData.url) {
-      playEmbed(WORKER + '/stream?url=' + encodeURIComponent(findData.url), m);
+      // 2. Ask worker to scrape that blog URL for stream servers
+      const streamRes = await fetch(`${WORKER_URL}/stream?url=${encodeURIComponent(findData.url)}`);
+      const streamData = await streamRes.json();
+      
+      if (streamData.servers && streamData.servers.length > 0) {
+        hideOverlay();
+        playStream(streamData.servers, m);
+      } else {
+        hideOverlay();
+        showError('No playable stream servers found.', 5000);
+      }
     } else {
       hideOverlay();
       showError('Stream link not found on source sites yet.', 5000);
@@ -493,18 +517,26 @@ async function fetchWCStream(m) {
   }
 }
 
-function playEmbed(url, m) {
+function playStream(servers, m) {
   hideCountdown();
   countdownOverlay.style.display = 'none';
   iframe.style.display = 'block';
   video.style.display = 'none';
-  showOverlay('RESOLVING STREAM...');
   hideError();
-  iframe.src = url;
-  let loaded = false;
-  iframe.onload = () => { loaded = true; hideOverlay(); };
-  iframe.onerror = () => { hideOverlay(); showError('Failed to load stream. Try another server.', 5000); };
-  setTimeout(() => { if (!loaded) hideOverlay(); }, 25000);
+  
+  // Render server buttons
+  serverBar.style.display = 'flex';
+  serverBar.innerHTML = servers.map((s, i) => {
+    const url = s.embedUrl || s.url;
+    return `<button class="server-btn ${i === 0 ? 'active' : ''}" onclick="switchServer(${i})" data-url="${url}">${s.label}</button>`;
+  }).join('');
+  
+  // Play first server
+  if (servers.length > 0) {
+    const firstUrl = servers[0].embedUrl || servers[0].url;
+    iframe.src = firstUrl;
+  }
+  
   if (m) {
     npFlag.innerHTML = codeToFlag(m.team1Code || m.team1) + ' ' + codeToFlag(m.team2Code || m.team2);
     npName.textContent = m.team1 + ' vs ' + m.team2;
@@ -512,9 +544,20 @@ function playEmbed(url, m) {
   }
 }
 
+window.switchServer = function(index) {
+  const buttons = document.querySelectorAll('.server-btn');
+  buttons.forEach((btn, i) => {
+    btn.classList.remove('active');
+    if (i === index) {
+      btn.classList.add('active');
+      iframe.src = btn.getAttribute('data-url');
+    }
+  });
+};
+
 async function fetchScoreboard() {
   try {
-    const res = await fetch(WORKER + '/scoreboard');
+    const res = await fetch(WORKER_URL + '/scoreboard');
     if (!res.ok) return;
     const data = await res.json();
     if (!data.events || data.events.length === 0) { scoreboardSection.innerHTML = ''; return; }
@@ -543,7 +586,7 @@ async function fetchScoreboard() {
 
 async function fetchStandings() {
   try {
-    const res = await fetch(WORKER + '/standings');
+    const res = await fetch(WORKER_URL + '/standings');
     if (!res.ok) return;
     const data = await res.json();
     
